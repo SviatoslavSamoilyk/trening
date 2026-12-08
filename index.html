@@ -131,20 +131,36 @@ function planMe() {
 }
 
 function planWife() {
-  const p = planMe();
-  // Свої ваги дружина вписує сама — прибираємо чоловічі робочі ваги
-  p.days.forEach(d => d.exercises.forEach(e => { e.weight = null; if (e.type === 'kg' && e.weightNote !== 'на руку') e.weightNote = ''; }));
-  const legs = p.days[2].exercises;
-  legs.splice(1, 0,
-    ex('w1','Румунська тяга','Romanian Deadlift',3,3,10,12,60,{note:'Спина рівна, гриф ковзає вздовж ніг, рух тазом назад. Опускайтеся до відчуття розтягнення задньої поверхні стегна.'}),
-    ex('w2','Ягодичний місток зі штангою','Barbell Hip Thrust',3,3,10,12,60,{note:'Лопатки на лаві, підборіддя до грудей. Вгорі стискайте сідниці, без прогину в попереку.'})
-  );
-  return p;
+  // Окрема програма Олі (від 08.12.2026). Ті самі id, що й у старому плані, — щоб зберегти ваги та історію.
+  return { days: [
+    { id: 'O1', name: 'День 1', title: 'Сідниці + спина', exercises: [
+      ex('w2','Сідничний місток у Сміті','Smith Machine Hip Thrust',3,3,12,12,null,{note:'Лопатки на лаві, підборіддя до грудей. Вгорі стискайте сідниці, без прогину в попереку.'}),
+      ex('c1','Жим ногами в платформі','Leg Press',3,3,12,12,null,{note:'Не відривайте таз і поперек від спинки в нижній точці, коліна не «завалюються» всередину.',img:'img/c1.jpg'}),
+      ex('b2','Горизонтальна тяга','Seated Cable Row',3,3,12,12,null,{note:'Спина рівна, тягніть до пояса, зводячи лопатки.',img:'img/b2.jpg'}),
+      ex('b1','Вертикальна тяга','Lat Pulldown',3,3,12,12,null,{note:'Тягніть руків\'я до верхньої частини грудей, зводячи лопатки, без сильного відхилення назад.'}),
+      ex('b3','Зворотний метелик — задня дельта','Reverse Pec Deck',2,2,15,15,null,{note:'Руки майже прямі, розводьте до лінії плечей без ривків.',img:'img/b3.jpg'})
+    ]},
+    { id: 'O2', name: 'День 2', title: 'Задня поверхня стегна + плечі', exercises: [
+      ex('w1','Румунська тяга зі штангою','Romanian Deadlift',3,3,10,10,null,{note:'Спина рівна, гриф ковзає вздовж ніг, рух тазом назад. Опускайтеся до відчуття розтягнення задньої поверхні стегна.'}),
+      ex('c2','Згинання ніг','Leg Curl',3,3,12,12,null,{note:'Повільно опускайте вагу, таз притиснутий до лави.'}),
+      ex('a3','Жим на плечі в тренажері','Shoulder Press',3,3,10,10,null,{note:'Спина притиснута до спинки, не прогинайтеся назад під час жиму.',img:'img/a3.jpg'}),
+      ex('a5','Трицепс у кросовері','Cable Triceps Pushdown',3,3,12,12,null,{note:'Лікті притиснуті до корпусу й нерухомі, працює лише передпліччя.'}),
+      ex('b5','Біцепс у тренажері','Biceps Curl',2,2,12,12,null,{note:'Без розгойдування корпусу, повільно опускайте вагу.'})
+    ]},
+    { id: 'O3', name: 'День 3', title: 'Сідниці + верх тіла', exercises: [
+      ex('o1','Болгарські присідання в Сміті','Smith Machine Bulgarian Split Squat',3,3,10,10,null,{rn:'на кожну ногу',note:'Задня нога на лаві. Корпус трохи нахилений вперед — більше працюють сідниці. Коліно передньої ноги не виходить сильно за носок.'}),
+      ex('c3','Розгинання ніг','Leg Extension',3,3,12,12,null,{note:'Ізольоване навантаження на квадрицепс, спина щільно притиснута до спинки.'}),
+      ex('o2','Розведення ніг','Abductor',3,3,15,15,null,{note:'Плавно розводьте ноги, вгорі коротка пауза, повільно повертайте.'}),
+      ex('o3','Гравітрон','Assisted Pull-up',3,3,10,10,null,{wn:'противага: менше = важче',note:'Підтягуйтеся до підборіддя над руків\'ям, лопатки вниз. Прогрес — зменшувати противагу.'}),
+      ex('o4','Жим від себе в тренажері','Chest Press',3,3,12,12,null,{note:'Лопатки зведені й притиснуті до спинки, лікті трохи нижче плечей.'})
+    ]}
+  ]};
 }
 
 function defaultState() {
   return {
     v: 1,
+    wifePlan: 2,
     active: 'me',
     showSwitch: true,
     profiles: [
@@ -160,6 +176,15 @@ let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 if (!S || !S.profiles) S = defaultState();
 if (S.showSwitch === undefined) S.showSwitch = true;
+// Міграція: нова програма Олі (08.12.2026). Ваги з тими самими id зберігаються, історія лишається.
+(function () {
+  const W = S.profiles.find(p => p.id === 'wife');
+  if (!W || (S.wifePlan || 1) >= 2 || W.current) return;
+  const old = {}; W.plan.days.forEach(d => d.exercises.forEach(e => { old[e.id] = e; }));
+  W.plan = planWife();
+  W.plan.days.forEach(d => d.exercises.forEach(e => { const o = old[e.id]; if (o && o.weight != null && e.type === 'kg') e.weight = o.weight; }));
+  S.wifePlan = 2; save();
+})();
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Не вдалося зберегти дані'); } }
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

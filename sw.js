@@ -1,4 +1,4 @@
-const CACHE = 'trening-6df0a126ac';
+const CACHE = 'trening-4dd0add553';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'img/a3.jpg', 'img/b2.jpg', 'img/b3.jpg', 'img/c1.jpg', 'img/c5.jpg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
